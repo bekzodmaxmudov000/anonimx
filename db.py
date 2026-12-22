@@ -11,6 +11,9 @@ class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = col(primary_key=True)
     tg_id: Mapped[int] = col(BigInteger, unique=True)
+    first_name: Mapped[str | None] = col(nullable=True)
+    last_name: Mapped[str | None] = col(nullable=True)
+    username: Mapped[str | None] = col(nullable=True)
     token: Mapped[str] = col(unique=True, default=lambda: secrets.token_urlsafe(16))
     draft: Mapped[int | None]  # conversation awaiting a message
     banned: Mapped[bool] = col(default=False)

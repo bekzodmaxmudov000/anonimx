@@ -80,8 +80,6 @@ def kb(*rows):
 
 
 # START
-
-# START
 @router.message(CommandStart())
 async def start(
     m: TgMessage,
@@ -97,10 +95,14 @@ async def start(
                 User.tg_id == m.from_user.id
             )
         )
-
         is_new_user = existing_user is None
 
         me = await sv.get_user(s, m.from_user.id)
+
+        # Save the latest Telegram profile information.
+        me.first_name = m.from_user.first_name
+        me.last_name = m.from_user.last_name
+        me.username = m.from_user.username
         me.draft = None
 
         text = "Xush kelibsiz!"
@@ -114,7 +116,7 @@ async def start(
 
         await s.commit()
 
-    # Notify admins only for first-time users
+    # Notify admins only for first-time users.
     if is_new_user:
         username = (
             f"@{m.from_user.username}"
@@ -132,10 +134,7 @@ async def start(
 
         for admin_id in ADMINS:
             try:
-                await bot.send_message(
-                    admin_id,
-                    notification,
-                )
+                await bot.send_message(admin_id, notification)
             except TelegramAPIError:
                 logging.warning(
                     "Admin notification failed: %s",
@@ -315,9 +314,19 @@ async def admin(
                         else "✅ Faol"
                     )
 
+                    name = " ".join(
+                        part for part in [u.first_name, u.last_name] if part
+                    ) or "Ism mavjud emas"
+                    username = (
+                        f"@{u.username}"
+                        if u.username
+                        else "Username mavjud emas"
+                    )
+
                     lines.append(
-                        f"ID: {u.id}\n"
-                        f"Telegram ID: {u.tg_id}\n"
+                        f"👤 {name}\n"
+                        f"🔗 {username}\n"
+                        f"🆔 Telegram ID: {u.tg_id}\n"
                         f"Holat: {status}\n"
                     )
 
@@ -349,8 +358,19 @@ async def admin(
                         else "✅ Faol"
                     )
 
+                    name = " ".join(
+                        part for part in [u.first_name, u.last_name] if part
+                    ) or "Ism mavjud emas"
+                    username = (
+                        f"@{u.username}"
+                        if u.username
+                        else "Username mavjud emas"
+                    )
+
                     text = (
                         "👤 FOYDALANUVCHI MA'LUMOTI\n\n"
+                        f"Ism: {name}\n"
+                        f"Username: {username}\n"
                         f"Ichki ID: {u.id}\n"
                         f"Telegram ID: {u.tg_id}\n"
                         f"Holat: {status}\n"
@@ -582,18 +602,18 @@ async def main():
     )
 
     engine = create_async_engine(
-    os.environ["DATABASE_URL"],
-    pool_pre_ping=True,
-    pool_recycle=300,
-    pool_timeout=30,
-    connect_args={
-        "connect_timeout": 15,
-        "keepalives": 1,
-        "keepalives_idle": 30,
-        "keepalives_interval": 10,
-        "keepalives_count": 5,
-    },
-)
+        os.environ["DATABASE_URL"],
+        pool_pre_ping=True,
+        pool_recycle=300,
+        pool_timeout=30,
+        connect_args={
+            "connect_timeout": 15,
+            "keepalives": 1,
+            "keepalives_idle": 30,
+            "keepalives_interval": 10,
+            "keepalives_count": 5,
+        },
+    )
 
     async with engine.begin() as c:
         await c.run_sync(
