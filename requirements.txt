@@ -1,0 +1,6 @@
+aiogram>=3,<4
+SQLAlchemy[asyncio]>=2,<3
+asyncpg
+aiosqlite
+python-dotenv
+pytest
