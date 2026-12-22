@@ -582,8 +582,18 @@ async def main():
     )
 
     engine = create_async_engine(
-        os.environ["DATABASE_URL"]
-    )
+    os.environ["DATABASE_URL"],
+    pool_pre_ping=True,
+    pool_recycle=300,
+    pool_timeout=30,
+    connect_args={
+        "connect_timeout": 15,
+        "keepalives": 1,
+        "keepalives_idle": 30,
+        "keepalives_interval": 10,
+        "keepalives_count": 5,
+    },
+)
 
     async with engine.begin() as c:
         await c.run_sync(
