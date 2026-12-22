@@ -80,13 +80,26 @@ def kb(*rows):
 
 
 # START
+
+# START
 @router.message(CommandStart())
 async def start(
     m: TgMessage,
     command: CommandObject,
     db,
+    bot: Bot,
 ):
+    is_new_user = False
+
     async with db() as s:
+        existing_user = await s.scalar(
+            select(User).where(
+                User.tg_id == m.from_user.id
+            )
+        )
+
+        is_new_user = existing_user is None
+
         me = await sv.get_user(s, m.from_user.id)
         me.draft = None
 
@@ -101,9 +114,35 @@ async def start(
 
         await s.commit()
 
+    # Notify admins only for first-time users
+    if is_new_user:
+        username = (
+            f"@{m.from_user.username}"
+            if m.from_user.username
+            else "Username mavjud emas"
+        )
+
+        notification = (
+            "🆕 YANGI FOYDALANUVCHI!\n\n"
+            f"👤 Ism: {m.from_user.full_name}\n"
+            f"🔗 Username: {username}\n"
+            f"🆔 Telegram ID: {m.from_user.id}\n"
+            f"📅 Sana: {m.date.strftime('%Y-%m-%d %H:%M:%S')}"
+        )
+
+        for admin_id in ADMINS:
+            try:
+                await bot.send_message(
+                    admin_id,
+                    notification,
+                )
+            except TelegramAPIError:
+                logging.warning(
+                    "Admin notification failed: %s",
+                    admin_id,
+                )
+
     await m.answer(text, reply_markup=MENU)
-
-
 # PERSONAL LINK
 @router.message(F.text == "🔗 Mening havolam")
 async def link(m: TgMessage, db, bot: Bot):
